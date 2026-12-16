@@ -29,11 +29,11 @@ Official open-science implementation and reproducible verification suite accompa
 
 ## Verified Benchmark Highlights
 
-Evaluated across **412,432 unique $H_0$ CPIs** (`>750k` aggregate evaluations) spanning **IPIX (1993)**, **NetRAD (2011)**, **SDRDSP (2022)**, and **MTDSP (2025)** across **6 classical $C^\ast$-invariant detectors** and **4 zero-leakage OOD neural models** using synchronized frozen checkpoints ([`weights/ood_cnn_weights_rtx3060.pt`](weights/ood_cnn_weights_rtx3060.pt)):
+Evaluated across **412,432 deduplicated unique $H_0$ CPIs** (per-suite totals: P1 `381.3k` + E8 `376.4k` + E1 `343.7k` + P2 `103.6k`) spanning **IPIX (1993)**, **NetRAD (2011)**, **SDRDSP (2022)**, and **MTDSP (2025)** across **6 classical $C^\ast$-invariant detectors** and **4 zero-leakage OOD neural models** using single-source synchronized frozen checkpoints ([`weights/ood_cnn_weights_rtx3060.pt`](weights/ood_cnn_weights_rtx3060.pt)):
 
 ### 1. Stationary Tail Starvation (P1), Long-Horizon Drift (E8), and Simultaneous Detection (E1)
 
-| Detector | P1 Starvation ($W{=}200, 10^{-5}$) EmpQ / Ours | E8 Stationary ($10^{-4}$, 95% CI) Static / Ours | E1 Sim. ($10^{-3}$) Ours $P_d$ (vs. $\mathrm{Static}_{\mathrm{iso}}$ / RM / ConfPID) |
+| Detector | P1 Starvation ($W{=}200, L{=}1_{\mathrm{rand}}, 10^{-5}$) EmpQ / Ours | E8 Stationary ($10^{-4}$, 95% CI) Static / Ours | E1 Sim. ($10^{-3}$) Ours $P_d$ (vs. $\mathrm{Static}_{\mathrm{iso}}$ / RM / ConfPID) |
 | :--- | :---: | :---: | :---: |
 | CA-CFAR | `588.5x` / **`48.00x`** | `28.1x` / **`1.97x [1.5, 2.4]`** | **`10.5%`** (vs. `4.1%` / `8.7%` / `9.3%`) |
 | OS-CFAR | `603.2x` / **`42.49x`** | `7.9x` / **`1.54x [1.2, 1.9]`** | **`7.6%`** (vs. `0.8%` / `6.9%` / `6.7%`) |
@@ -53,7 +53,7 @@ Evaluated across **412,432 unique $H_0$ CPIs** (`>750k` aggregate evaluations) s
 | `NormConcatCNN*` (OOD) | `2.97x` | `0.95x (1400c)` | `0.93x (1400c)` | **`1.89x (333c)`** | **`1.39x (+12.2pp)`** |
 | `WVD-ADN*` (Qu *et al.*, 2023) | `0.88x` | `1.16x (846c)` | `1.27x (552c)` | **`1.74x (302c)`** | **`1.23x (+7.6pp)`** |
 
-*(Full 16-table breakdowns including `CA-CFAR`, `OS-CFAR`, `ANMF`, `Tyler-ANMF`, 9 persistent IPIX targets, multi-interferer sweeps, gain sweeps, and spatial clutter-edge boundary tests appear in Supplementary Material Tables S-I to S-XVI.)*
+*(Note: **Bold** marks the proposed method rather than claiming row-minimum on every metric; full 17-table breakdowns including `CA-CFAR`, `OS-CFAR`, `ANMF`, `Tyler-ANMF`, synchronized `Stream A/B/C_OOD` results, 9 persistent IPIX targets, intermittent occupancy $\pi_1\in[0.05,1]$, multi-interferer & disentangled second-target stress tests, gain sweeps, and spatial clutter-edge boundary tests appear in Supplementary Material Tables S-I to S-XVII.)*
 
 ---
 

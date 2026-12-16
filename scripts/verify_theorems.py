@@ -70,6 +70,28 @@ def verify_theorem1():
     assert pd_cut < 5.0 and pd_our > 95.0, f"Unexpected CUT-ACI/Ours separation: {pd_cut:.2f}% vs {pd_our:.2f}%"
     print(f"    Theorem 1(b) pi_1=1 target tail Pd: CUT-ACI={pd_cut:.2f}% (collapsed) vs Ours={pd_our:.2f}% (immune)")
 
+    # Theorem 1(b) intermittent occupancy check pi_1 in {0.10, 0.25}
+    for pi1 in (0.10, 0.25):
+        rng_occ = np.random.default_rng(100 + int(pi1 * 100))
+        is_h1 = rng_occ.random(2500) < pi1
+        cut_occ = CUTFeedbackACICalibrator(window_obs=1000, beta=0.05, eta=0.05)
+        our_occ = NPConformalPOTCalibrator(window_obs=4000, refit_every=2, seed=42)
+        cut_occ.reset(init_scores, [pfa])
+        our_occ.reset(init_scores, [pfa])
+        c_h, o_h = [], []
+        for t in range(2500):
+            s_cur = float(cut_scores[t] if is_h1[t] else proxy_scores[t, 0])
+            tc = cut_occ.step(s_cur, proxy_scores[t], [pfa])[pfa]
+            to = our_occ.step(s_cur, proxy_scores[t], [pfa])[pfa]
+            if t >= 1000 and is_h1[t]:
+                c_h.append(s_cur > tc)
+                o_h.append(s_cur > to)
+        pc_occ = float(np.mean(c_h) * 100.0)
+        po_occ = float(np.mean(o_h) * 100.0)
+        bnd_pct = (pfa / pi1) * 100.0
+        assert pc_occ < 5.0 * bnd_pct and po_occ > 95.0
+        print(f"    Theorem 1(b) pi_1={pi1:.2f} (bound {bnd_pct:.2f}%): CUT-ACI={pc_occ:.2f}% vs Ours={po_occ:.2f}%")
+
 
 def verify_proposition2():
     print("[2/4] Proposition 2: Link ROC Preservation & Monte Carlo PWM Variance Check")
@@ -93,6 +115,13 @@ def verify_proposition2():
         nvar_shr = n * float(np.var(xis_shrunk))
         assert nvar_shr < nvar_raw and 0.7 < nvar_raw < 2.2
         print(f"    Prop 2 MC (n={n:3d}): unshrunk n*Var(xi)={nvar_raw:.3f} (~4/3=1.333), shrunk(n0=10)={nvar_shr:.3f}")
+
+    # Verify analytical second-order c_J*(R) targets for v0 in [0.35, 0.68]
+    for R, exp_lo, exp_hi in ((50.0, 0.88, 1.72), (500.0, 2.65, 5.17)):
+        c_lo = (0.35 / 2.0) * (0.5 * (np.log(R) ** 2) - (2.0 / 3.0) * np.log(R))
+        c_hi = (0.68 / 2.0) * (0.5 * (np.log(R) ** 2) - (2.0 / 3.0) * np.log(R))
+        assert exp_lo <= c_lo and c_hi <= exp_hi
+        print(f"    Prop 2 analytical c_J*({int(R):3d}) for v0 in [0.35,0.68]: [{c_lo:.2f}, {c_hi:.2f}]")
 
 
 def verify_theorem3():
