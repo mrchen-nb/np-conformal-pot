@@ -1,0 +1,127 @@
+# NP-Conformal-POT: Unlabeled Null-Proxy Conformal Extreme-Value Calibration for Sea-Clutter Radar Detection
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-green.svg)](requirements.txt)
+[![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0%2B-orange.svg)](requirements.txt)
+[![IEEE SPL](https://img.shields.io/badge/IEEE-SPL-navy.svg)](#citation)
+
+Official open-science implementation and reproducible verification suite accompanying the *IEEE Signal Processing Letters* (IEEE SPL) manuscript:
+
+> **NP-Conformal-POT: Unlabeled Null-Proxy Conformal Extreme-Value Calibration for Sea-Clutter Radar Detection**  
+> **Zehao Chen** (First Author, ORCID: [`0009-0008-7008-5173`](https://orcid.org/0009-0008-7008-5173), `chenzehao316@gmail.com`)  
+> School of Information and Control Engineering, Liaoning Petrochemical University, Fushun 113001, China
+
+---
+
+## Architecture Overview
+
+![NP-Conformal-POT Architecture](assets/fig1_spl_framework.png)
+
+**NP-Conformal-POT** resolves three coupled failure modes in online sea-clutter CFAR calibration through a single strictly causal, detector-agnostic wrapper:
+
+1. **Guard-Matched Spatial Null Proxies (`src/detectors.py`, Theorem 1)**: Evaluates the same detector over identical reference stencil geometry ($K=8, G=2, M_{\mathrm{st}}=5$) strictly outside the cell-under-test (CUT) exclusion band ($|c'_j - c_0| > M_{\mathrm{st}}$), achieving exact 1D $H_0$ marginal congruence while eliminating unlabeled closed-loop target self-suppression.
+2. **Dense-Anchor Conformal POT (`src/conformal_pot.py`, Proposition 2)**: Tracks a dense $5\%$ quantile anchor ($\beta=0.05$) via Adaptive Conformal Inference (ACI) and extrapolates to extreme false-alarm rates ($P_{\mathrm{fa}} \in [10^{-5}, 10^{-3}]$) through monotone domain-matched links ($\psi_{\log}$ / $\psi_{\mathrm{id}}$) and second-order Jensen-bias-corrected weighted PWM-GPD estimation ($c_J = 0.80, n_0 = 10$).
+3. **Decoupled Fixed-Anchor *e*-Detector (`src/conformal_pot.py`, Theorem 3)**: Monitors two fixed empirical quantiles ($\beta=0.05, \beta_-=0.30$) with a $B=8$-block two-sided Shiryaev--Roberts recursion ($A=1200$, $10{,}000/(BA) = 1.04$ i.i.d. null reset bound), recovering cross-radar AMF regime jumps in **35 CPIs** with **$0.273\text{ ms/CPI}$** single-core sector latency ($r=2$).
+
+![Non-Stationary Tracking and Target Immunity](assets/fig2_spl_tracking_and_targets.png)
+
+---
+
+## Verified Benchmark Highlights
+
+Evaluated across **412,432 unique $H_0$ CPIs** (`>750k` aggregate evaluations) spanning **IPIX (1993)**, **NetRAD (2011)**, **SDRDSP (2022)**, and **MTDSP (2025)** across **6 classical $C^\ast$-invariant detectors** and **4 zero-leakage OOD neural models** using synchronized frozen checkpoints ([`weights/ood_cnn_weights_rtx3060.pt`](weights/ood_cnn_weights_rtx3060.pt)):
+
+### 1. Stationary Tail Starvation (P1), Long-Horizon Drift (E8), and Simultaneous Detection (E1)
+
+| Detector | P1 Starvation ($W{=}200, 10^{-5}$) EmpQ / Ours | E8 Stationary ($10^{-4}$, 95% CI) Static / Ours | E1 Sim. ($10^{-3}$) Ours $P_d$ (vs. $\mathrm{Static}_{\mathrm{iso}}$ / RM / ConfPID) |
+| :--- | :---: | :---: | :---: |
+| CA-CFAR | `588.5x` / **`48.00x`** | `28.1x` / **`1.97x [1.5, 2.4]`** | **`10.5%`** (vs. `4.1%` / `8.7%` / `9.3%`) |
+| OS-CFAR | `603.2x` / **`42.49x`** | `7.9x` / **`1.54x [1.2, 1.9]`** | **`7.6%`** (vs. `0.8%` / `6.9%` / `6.7%`) |
+| AMF | `566.8x` / **`40.13x`** | `1722.8x` / **`2.02x [1.5, 2.5]`** | **`25.3%`** (`+17.2 pp` vs. `8.1%`, vs. `20.8%` / `23.1%`) |
+| ANMF | `529.0x` / **`27.54x`** | `16.5x` / **`0.93x [0.7, 1.2]`** | **`15.2%`** (vs. `14.2%` / `16.2%` / `15.2%`) |
+| Tyler-ANMF | `524.5x` / **`31.21x`** | `17.4x` / **`1.22x [0.9, 1.6]`** | **`15.5%`** (vs. `14.6%` / `14.4%` / `15.1%`) |
+| VI-CFAR | `574.9x` / **`52.19x`** | `21.3x` / **`1.91x [1.5, 2.4]`** | **`9.7%`** (vs. `2.7%` / `9.2%` / `9.5%`) |
+
+### 2. Non-Stationary Cross-Radar Calibration ($P_{\mathrm{fa}} = 10^{-3}$, Single-Source OOD Checkpoints)
+
+| Detector | Stream B Static | Stream B RM | Stream B ConfPID | Stream B **Ours (Recovery)** | Stream C / C_OOD\* **Ours ($\Delta P_d$)** |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| AMF | `571.13x` | `1.08x (128c)` | `0.99x (301c)` | **`1.14x (35c)`** | **`1.02x (+5.2pp)`** |
+| VI-CFAR | `30.62x` | `0.95x (120c)` | `0.90x (137c)` | **`0.75x (57c)`** | **`0.70x (+3.5pp)`** |
+| `StaticIQCNN*` (OOD) | `0.04x` | `0.54x (2090c)` | `1.03x (2090c)` | **`0.97x (463c)`** | **`1.55x (+6.7pp)`** |
+| `ConcatCNN*` (OOD) | `1.98x` | `0.80x (237c)` | `0.97x (204c)` | **`1.27x (186c)`** | **`1.34x (+13.8pp)`** |
+| `NormConcatCNN*` (OOD) | `2.97x` | `0.95x (1400c)` | `0.93x (1400c)` | **`1.89x (333c)`** | **`1.39x (+12.2pp)`** |
+| `WVD-ADN*` (Qu *et al.*, 2023) | `0.88x` | `1.16x (846c)` | `1.27x (552c)` | **`1.74x (302c)`** | **`1.23x (+7.6pp)`** |
+
+*(Full 16-table breakdowns including `CA-CFAR`, `OS-CFAR`, `ANMF`, `Tyler-ANMF`, 9 persistent IPIX targets, multi-interferer sweeps, gain sweeps, and spatial clutter-edge boundary tests appear in Supplementary Material Tables S-I to S-XVI.)*
+
+---
+
+## Repository Structure
+
+```text
+np-conformal-pot/
+├── assets/
+│   ├── fig1_spl_framework.png             # Congruent null-proxy & decoupled e-detector diagram
+│   └── fig2_spl_tracking_and_targets.png  # Stream B AMF recovery & Exp P3a target immunity
+├── manifests/
+│   └── datasets_manifest.json             # 4-dataset inventory, OOD splits, and default config
+├── weights/
+│   └── ood_cnn_weights_rtx3060.pt         # Synchronized frozen OOD CNN weights (4 architectures)
+├── src/
+│   ├── __init__.py                        # Public package exports
+│   ├── conformal_pot.py                   # NP-Conformal-POT calibrator, PWM-GPD & baselines
+│   ├── detectors.py                       # 6 classical C*-invariant statistics + 4 neural models
+│   └── data_streams.py                    # Guard-matched radar CPI stream builders
+├── scripts/
+│   ├── verify_theorems.py                 # Theorem 1, Prop. 2, Theorem 3, C* & runtime checks
+│   └── run_demo_calibration.py            # Offline synthetic jump + CUT-target self-suppression demo
+├── tests/
+│   └── test_core_modules.py               # Automated offline pytest verification suite
+├── requirements.txt
+└── LICENSE
+```
+
+---
+
+## Quickstart & Offline Verification
+
+All theoretical invariant checks, frozen-weight OOD forward passes, and synthetic radar demos run completely offline without external datasets:
+
+```bash
+git clone https://github.com/mrchen-nb/np-conformal-pot.git
+cd np-conformal-pot
+pip install -r requirements.txt
+
+# 1. Run automated unit, causality, invariance, and frozen-checkpoint tests
+pytest -v
+
+# 2. Verify Theorem 1, Proposition 2, Theorem 3, C* invariance, and single-sort CPU runtime
+python scripts/verify_theorems.py
+
+# 3. Run synthetic heavy-tailed jump + persistent CUT target immunity demo
+python scripts/run_demo_calibration.py
+```
+
+### Public Radar Datasets
+
+Raw radar recordings are **not redistributed** here. See [`manifests/datasets_manifest.json`](manifests/datasets_manifest.json) for dataset metadata and OOD split definitions, and obtain the four public datasets from their official releases (place under `./data/` or set `NP_CONFORMAL_DATA_ROOT`):
+
+- **IPIX (1993)**: S. Haykin *et al.*, *Proc. IEEE*, vol. 90, no. 5, pp. 860–881, May 2002.
+- **NetRAD (2011)**: M. Ritchie *et al.*, *IEEE Trans. Geosci. Remote Sens.*, vol. 54, no. 9, pp. 5533–5543, Sep. 2016.
+- **SDRDSP (2022)**: N. Liu *et al.*, *J. Radars*, vol. 8, no. 5, pp. 656–667, Oct. 2019.
+- **MTDSP (2025)**: N. Liu *et al.*, *J. Radars*, vol. 14, no. 3, pp. 754–780, Jun. 2025.
+
+---
+
+## Citation
+
+```bibtex
+@article{chen2026npconformalpot,
+  author  = {Chen, Zehao},
+  title   = {{NP-Conformal-POT}: Unlabeled Null-Proxy Conformal Extreme-Value Calibration for Sea-Clutter Radar Detection},
+  journal = {IEEE Signal Processing Letters},
+  year    = {2026},
+  url     = {https://github.com/mrchen-nb/np-conformal-pot}
+}
+```

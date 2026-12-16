@@ -1,0 +1,96 @@
+{
+  "paper": "NP-Conformal-POT: Unlabeled Null-Proxy Conformal Extreme-Value Calibration for Sea-Clutter Radar Detection",
+  "venue": "IEEE Signal Processing Letters (2026)",
+  "author": {
+    "name": "Zehao Chen",
+    "affiliation": "School of Information and Control Engineering, Liaoning Petrochemical University, Fushun 113001, China",
+    "orcid": "0009-0008-7008-5173",
+    "email": "chenzehao316@gmail.com"
+  },
+  "repository": "https://github.com/mrchen-nb/np-conformal-pot",
+  "stencil_geometry": {
+    "M_pulses": 16,
+    "K_ref_cells": 8,
+    "G_guard_cells": 2,
+    "M_st_half_span": 5,
+    "L_proxies": 4
+  },
+  "default_hyperparameters": {
+    "W": 4000,
+    "beta": 0.05,
+    "beta_minus": 0.30,
+    "rho": 0.9995,
+    "eta": 0.02,
+    "eta_post_reset_boost": 3.0,
+    "boost_steps": 30,
+    "prior_n0": 10.0,
+    "xi_bounds": [-0.45, 0.45],
+    "jensen_c": 0.80,
+    "xi_emit_cap": 0.48,
+    "refit_every": 2,
+    "e_arl_min_A": 1200,
+    "e_block_len_B": 8,
+    "t_warm": 50,
+    "e_lam_pos": 2.2,
+    "e_lam_neg": 0.75,
+    "e_cooldown": 50,
+    "reset_decay": 0.15,
+    "quarantine_gate": {
+      "persist_k": 2,
+      "persist_len": 6,
+      "persist_ratio": 2.2
+    }
+  },
+  "datasets": [
+    {
+      "name": "MTDSP 2025",
+      "band": "X-band",
+      "polarizations_geometry": "VV multi-source",
+      "unique_h0_cpis": 5600,
+      "reference": "N. Liu et al., J. Radars, vol. 14, no. 3, pp. 754-780, Jun. 2025",
+      "evaluation_roles": ["StreamB", "StreamB_OOD"]
+    },
+    {
+      "name": "IPIX 1993",
+      "band": "X-band",
+      "polarizations_geometry": "HH/HV/VH/VV stared (14 sets)",
+      "unique_h0_cpis": 344064,
+      "reference": "S. Haykin et al., Proc. IEEE, vol. 90, no. 5, pp. 860-881, May 2002",
+      "evaluation_roles": ["P1", "P2", "P3a", "P6", "E1", "E8"],
+      "ood_chronological_train_ids_nov7_10": ["#17", "#18", "#19", "#25", "#26", "#30", "#31"],
+      "ood_val_ids": ["#40", "#54"],
+      "ood_test_ids": ["#280", "#283", "#310", "#311", "#320"],
+      "excluded_from_eval_streams": ["#17", "#18"]
+    },
+    {
+      "name": "NetRAD 2011",
+      "band": "S-band",
+      "polarizations_geometry": "Monostatic HH/VH/VV + 75 deg Bistatic HH",
+      "unique_h0_cpis": 30000,
+      "reference": "M. Ritchie et al., IEEE Trans. Geosci. Remote Sens., vol. 54, no. 9, pp. 5533-5543, Sep. 2016",
+      "evaluation_roles": ["P1", "P2", "P3b", "P4/5", "P7", "E2-E7"]
+    },
+    {
+      "name": "SDRDSP 2022",
+      "band": "X-band",
+      "polarizations_geometry": "SS4/SS5 HH & VV",
+      "unique_h0_cpis": 32768,
+      "reference": "N. Liu et al., J. Radars, vol. 8, no. 5, pp. 656-667, Oct. 2019",
+      "evaluation_roles": ["P1", "P2", "P3a", "P4/5", "E8"]
+    }
+  ],
+  "total_unique_h0_cpis": 412432,
+  "neural_checkpoints": {
+    "file": "weights/ood_cnn_weights_rtx3060.pt",
+    "models": {
+      "StaticIQCNN": {"params": 182593, "input": "raw CUT I/Q (2 x M)"},
+      "ConcatCNN": {"params": 183361, "input": "unnormalized CUT + ref mean/std (6 x M)"},
+      "NormConcatCNN": {"params": 183361, "input": "ref-RMS normalized CUT + ref mean/std (6 x M)"},
+      "WVD-ADN": {
+        "params": 171937,
+        "input": "per-CPI standardized M x M discrete Wigner-Ville distribution",
+        "reference": "Q. Qu et al., IEEE Sensors J., vol. 23, no. 9, pp. 10193-10205, May 2023"
+      }
+    }
+  }
+}
