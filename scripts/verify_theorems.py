@@ -143,19 +143,31 @@ def verify_cstar_single_sort_and_speed():
     rng = np.random.default_rng(404)
     t0 = torch.from_numpy((rng.normal(size=(32, 16)) + 1j * rng.normal(size=(32, 16))).astype(np.complex64))
     tk = torch.from_numpy((rng.normal(size=(32, 8, 16)) + 1j * rng.normal(size=(32, 8, 16))).astype(np.complex64))
+    torch.manual_seed(0)
     wvd = WVDADNNet(M=16).eval()
     models = dict(get_classical_detectors(include_vi=True))
-    models["WVD-ADN"] = wvd
+    models["WVD-ADN(rand)"] = wvd
+    ckpt_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "weights", "ood_cnn_weights_rtx3060.pt"))
+    if os.path.isfile(ckpt_path):
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        if "WVD-ADN" in ckpt:
+            wvd_trained = WVDADNNet(M=16).eval()
+            wvd_trained.load_state_dict(ckpt["WVD-ADN"])
+            models["WVD-ADN(trained)"] = wvd_trained
     with torch.no_grad():
         for name, fn in models.items():
             base = fn(t0, tk).numpy()
-            errs = []
+            abs_errs, rel_errs = [], []
             for db in (-40.0, 40.0):
                 alpha = (10.0 ** (db / 20.0)) * np.exp(1j * rng.uniform(-np.pi, np.pi, size=32)).astype(np.complex64)
                 sc = fn(t0 * torch.from_numpy(alpha[:, None]), tk * torch.from_numpy(alpha[:, None, None])).numpy()
-                errs.append(float(np.max(np.abs(sc - base) / (np.abs(base) + 1e-8))))
-            assert max(errs) < 5e-4, f"C* failure on {name}: {errs}"
-            print(f"    C* +/-40 dB {name:11s}: max rel err = {max(errs):.2e}")
+                abs_errs.append(float(np.max(np.abs(sc - base))))
+                rel_errs.append(float(np.max(np.abs(sc - base) / (np.abs(base) + 1e-8))))
+            if name in ("WVD-ADN(rand)", "WVD-ADN(trained)"):
+                assert max(abs_errs) < 1e-5, f"C* abs failure on {name}: {abs_errs}"
+            tol = 1e-5 if name == "WVD-ADN(trained)" else 5e-4
+            assert max(rel_errs) < tol, f"C* failure on {name}: {rel_errs}"
+            print(f"    C* +/-40 dB {name:16s}: max abs = {max(abs_errs):.2e}, max rel = {max(rel_errs):.2e}")
 
     # Single-sort bit-exactness
     vals = rng.exponential(scale=1.0, size=4000)

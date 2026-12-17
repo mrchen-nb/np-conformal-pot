@@ -37,16 +37,28 @@ def test_cstar_invariance_classical_and_wvd():
     t0, tk = torch.from_numpy(z0), torch.from_numpy(zk)
 
     models = dict(get_classical_detectors(include_vi=True))
+    torch.manual_seed(0)
     wvd = WVDADNNet(M=M).eval()
-    models["WVD-ADN"] = wvd
+    models["WVD-ADN(rand)"] = wvd
+    ckpt_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "weights", "ood_cnn_weights_rtx3060.pt"))
+    if os.path.isfile(ckpt_path):
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        if "WVD-ADN" in ckpt:
+            wvd_trained = WVDADNNet(M=M).eval()
+            wvd_trained.load_state_dict(ckpt["WVD-ADN"])
+            models["WVD-ADN(trained)"] = wvd_trained
     with torch.no_grad():
         for name, fn in models.items():
             base = fn(t0, tk).numpy()
             for db in (-40.0, 40.0):
                 alpha = (10.0 ** (db / 20.0)) * np.exp(1j * rng.uniform(-np.pi, np.pi, size=B)).astype(np.complex64)
                 sc = fn(t0 * torch.from_numpy(alpha[:, None]), tk * torch.from_numpy(alpha[:, None, None])).numpy()
+                abs_err = float(np.max(np.abs(sc - base)))
                 rel_err = float(np.max(np.abs(sc - base) / (np.abs(base) + 1e-8)))
-                assert rel_err < 5e-4, f"{name} C* error {rel_err} at {db} dB"
+                if name in ("WVD-ADN(rand)", "WVD-ADN(trained)"):
+                    assert abs_err < 1e-5, f"{name} C* abs error {abs_err} at {db} dB"
+                tol = 1e-5 if name == "WVD-ADN(trained)" else 5e-4
+                assert rel_err < tol, f"{name} C* error {rel_err} at {db} dB"
 
 
 def test_marginal_congruence_compound_gaussian():

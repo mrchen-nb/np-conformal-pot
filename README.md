@@ -8,7 +8,7 @@
 Official open-science implementation and reproducible verification suite accompanying the *IEEE Signal Processing Letters* (IEEE SPL) manuscript:
 
 > **NP-Conformal-POT: Unlabeled Null-Proxy Conformal Extreme-Value Calibration for Sea-Clutter Radar Detection**  
-> **Zehao Chen** (First Author, ORCID: [`0009-0008-7008-5173`](https://orcid.org/0009-0008-7008-5173), `chenzehao316@gmail.com`)  
+> **Zehao Chen** (Sole and Corresponding Author, ORCID: [`0009-0008-7008-5173`](https://orcid.org/0009-0008-7008-5173), `chenzehao316@gmail.com`)  
 > School of Information and Control Engineering, Liaoning Petrochemical University, Fushun 113001, China
 
 ---
@@ -42,7 +42,7 @@ Evaluated across **412,432 deduplicated unique $H_0$ CPIs** (per-suite totals: P
 | Tyler-ANMF | `524.5x` / **`31.21x`** / `6.03x` / `12.06x` | `17.4x` / **`1.22x [0.9, 1.6]`** / `0.48x` / `0.74x` | **`15.5%`** (vs. `14.6%` / `14.4%` / `15.1%`) |
 | VI-CFAR | `574.9x` / **`52.19x`** / `28.59x` / `30.95x` | `21.3x` / **`1.91x [1.5, 2.4]`** / `0.93x` / `1.17x` | **`9.7%`** (vs. `2.7%` / `9.2%` / `9.5%`) |
 
-*($^\dagger\mathrm{RM}^\dagger / \mathrm{PID}^\dagger$ are windowless controllers ignoring $W$ and augmented with our proxies and $\psi_{\log}$. Under the true `W=200` budget [`first_200`, 10k CPIs], **Ours** leads `RM+log` / `PID+log` 6/6 at `10^-5` [`50-70x` vs. `100-410x`] and `10^-4` [`7-10x` vs. `11-42x`]; removing $\psi_{\log}$ inflates raw AMF drift to `151.9x` on P1 `10^-5` and `75.7-85.4x` on Stream B `10^-4`, and removing proxies collapses both to `0.0-5.7%` $P_d$ on IPIX `#311`.)*
+*($^\dagger\mathrm{RM}^\dagger / \mathrm{PID}^\dagger$ are windowless controllers ignoring $W$, augmented with our proxies and $\psi_{\log}$, and freezing warmup scale $\hat{s}_0=\max(\mathrm{IQR},\mathrm{std},10^{-3})$ at initialization. Under the true `W=200` budget [`first_200`, 10k CPIs], **Ours** leads `RM+log` / `PID+log` 6/6 at `10^-5` [`50-70x` vs. `100-410x`] and 6/6 at `10^-4` [`7-10x` vs. `11-42x`]; at `10^-4/1000c` [50k CPIs] **Ours** leads 5/6 [`ANMF 4.40x` vs. `RM 4.20x`]. Removing $\psi_{\log}$ (`raw`) inflates AMF drift to `151.9x` on P1 `10^-5` and `75.7-85.4x` on Stream B `10^-4` [Stream B `10^-3` median lag `3377-3500c`, max `4000c`], and removing proxies collapses both to `0.0-5.7%` $P_d$ on IPIX `#311`.)*
 
 ### 2. Non-Stationary Cross-Radar Calibration ($P_{\mathrm{fa}} = 10^{-3}$ & `10^-4`, Single-Source OOD Checkpoints)
 
@@ -55,7 +55,7 @@ Evaluated across **412,432 deduplicated unique $H_0$ CPIs** (per-suite totals: P
 | `NormConcatCNN*` (OOD) | `2.97x` | `0.95x (1400c)` | `0.93x (1400c)` | **`1.89x (333c)`** | **`1.39x (+12.2pp)`** | `5.36x` / `5.90x` / **`1.61x`** |
 | `WVD-ADN*` (Qu *et al.*, 2023) | `0.88x` | `1.16x (846c)` | `1.27x (552c)` | **`1.74x (302c)`** | **`1.23x (+7.6pp)`** | `0.54x` / `0.00x` / **`1.61x`** |
 
-*(Note: **Bold** marks the proposed method rather than claiming row-minimum on every metric; full 18-table breakdowns including `CA-CFAR`, `OS-CFAR`, `ANMF`, `Tyler-ANMF`, synchronized `Stream A/B/C_OOD` results, 9 persistent IPIX targets, intermittent occupancy $\pi_1\in[0.05,1]$, multi-interferer & disentangled second-target stress tests, gain sweeps, spatial clutter-edge boundaries, and windowless `RM`/`Conformal PID` ablations [`raw` vs. `+log`, CUT feedback, `W=200` fair-horizon audit, and E1/OOD `10^-4` ratchet] appear in Supplementary Material Tables S-I to S-XVIII.)*
+*(Note: **Bold** marks the proposed method rather than claiming row-minimum on every metric; `WVD-ADN` $C^\ast$ invariance holds to max abs `<1e-6` [trained checkpoint max rel `3.8e-7`; seeded random-init rel `<5e-4` near zero logits]; full 18-table breakdowns including `CA-CFAR`, `OS-CFAR`, `ANMF`, `Tyler-ANMF`, synchronized `Stream A/B/C_OOD` results, 9 persistent IPIX targets, intermittent occupancy $\pi_1\in[0.05,1]$, multi-interferer & disentangled second-target stress tests, gain sweeps, spatial clutter-edge boundaries, and windowless `RM`/`Conformal PID` ablations [`raw` vs. `+log`, CUT feedback, `W=200` fair-horizon audit, and E1/OOD `10^-4` downgrade/suppress diagnostics] appear in Supplementary Material Tables S-I to S-XVIII.)*
 
 ---
 
@@ -105,7 +105,9 @@ python scripts/verify_theorems.py
 python scripts/run_demo_calibration.py
 ```
 
-### Public Radar Datasets
+### Public Radar Datasets & Scope
+
+This standalone open-source release contains all core calibration/detection modules, offline theorem verification (`scripts/verify_theorems.py`), frozen OOD neural checkpoints, and synthetic radar demos (`scripts/run_demo_calibration.py`). Full multi-dataset benchmark/ablation drivers (such as internal `run_spl_step_ctrl_ablation.py` runners) require external radar recordings and experiment-suite harnesses not bundled here.
 
 Raw radar recordings are **not redistributed** here. See [`manifests/datasets_manifest.json`](manifests/datasets_manifest.json) for dataset metadata and OOD split definitions, and obtain the four public datasets from their official releases (place under `./data/` or set `NP_CONFORMAL_DATA_ROOT`):
 

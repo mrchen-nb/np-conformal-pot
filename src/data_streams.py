@@ -8,7 +8,7 @@ Every radar returns a unified 5-tuple (z_cut, zk_cut, z_proxy, zk_proxy, y):
   - zk_proxy : (N, P, K, M) each proxy's reference cells using the EXACT SAME stencil N(c'_j)
   - y        : (N,)         0 = H0 clutter, 1 = H1 target
 
-Congruent guard-matched stencils guarantee exact statistical exchangeability (H0) even under
+Congruent guard-matched stencils guarantee 1D marginal congruence (H0; not strict joint exchangeability) even under
 strong range oversampling / sea-clutter spatial correlation (lag-1 |rho| ~ 0.75-0.80).
 """
 import os
