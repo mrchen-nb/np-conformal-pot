@@ -33,27 +33,29 @@ Evaluated across **412,432 deduplicated unique $H_0$ CPIs** (per-suite totals: P
 
 ### 1. Stationary Tail Starvation (P1), Long-Horizon Drift (E8), and Simultaneous Detection (E1)
 
-| Detector | P1 Starvation ($W{=}200, L{=}1_{\mathrm{rand}}, 10^{-5}$) EmpQ / Ours | E8 Stationary ($10^{-4}$, 95% CI) Static / Ours | E1 Sim. ($10^{-3}$) Ours $P_d$ (vs. $\mathrm{Static}_{\mathrm{iso}}$ / RM / ConfPID) |
+| Detector | P1 ($W{=}200, L{=}1_{\mathrm{rand}}, 10^{-5}$) EmpQ / **Ours** / RM$^\dagger$ / PID$^\dagger$ | E8 ($10^{-4}$, 95% CI) Static / **Ours** / RM$^\dagger$ / PID$^\dagger$ | E1 Sim. ($10^{-3}$) **Ours** vs. ($\mathrm{Static}_{\mathrm{iso}}$ / RM$^\dagger$ / PID$^\dagger$) |
 | :--- | :---: | :---: | :---: |
-| CA-CFAR | `588.5x` / **`48.00x`** | `28.1x` / **`1.97x [1.5, 2.4]`** | **`10.5%`** (vs. `4.1%` / `8.7%` / `9.3%`) |
-| OS-CFAR | `603.2x` / **`42.49x`** | `7.9x` / **`1.54x [1.2, 1.9]`** | **`7.6%`** (vs. `0.8%` / `6.9%` / `6.7%`) |
-| AMF | `566.8x` / **`40.13x`** | `1722.8x` / **`2.02x [1.5, 2.5]`** | **`25.3%`** (`+17.2 pp` vs. `8.1%`, vs. `20.8%` / `23.1%`) |
-| ANMF | `529.0x` / **`27.54x`** | `16.5x` / **`0.93x [0.7, 1.2]`** | **`15.2%`** (vs. `14.2%` / `16.2%` / `15.2%`) |
-| Tyler-ANMF | `524.5x` / **`31.21x`** | `17.4x` / **`1.22x [0.9, 1.6]`** | **`15.5%`** (vs. `14.6%` / `14.4%` / `15.1%`) |
-| VI-CFAR | `574.9x` / **`52.19x`** | `21.3x` / **`1.91x [1.5, 2.4]`** | **`9.7%`** (vs. `2.7%` / `9.2%` / `9.5%`) |
+| CA-CFAR | `588.5x` / **`48.00x`** / `24.92x` / `32.78x` | `28.1x` / **`1.97x [1.5, 2.4]`** / `1.01x` / `1.09x` | **`10.5%`** (vs. `4.1%` / `8.7%` / `9.3%`) |
+| OS-CFAR | `603.2x` / **`42.49x`** / `26.49x` / `29.90x` | `7.9x` / **`1.54x [1.2, 1.9]`** / `0.82x` / `0.96x` | **`7.6%`** (vs. `0.8%` / `6.9%` / `6.7%`) |
+| AMF | `566.8x` / **`40.13x`** / `14.69x` / `22.56x` | `1722.8x` / **`2.02x [1.5, 2.5]`** / `0.96x` / `0.82x` | **`25.3%`** (`+17.2 pp` vs. `8.1%`, vs. `20.8%` / `23.1%`) |
+| ANMF | `529.0x` / **`27.54x`** / `4.72x` / `13.11x` | `16.5x` / **`0.93x [0.7, 1.2]`** / `0.43x` / `0.74x` | **`15.2%`** (vs. `14.2%` / `16.2%` / `15.2%`) |
+| Tyler-ANMF | `524.5x` / **`31.21x`** / `6.03x` / `12.06x` | `17.4x` / **`1.22x [0.9, 1.6]`** / `0.48x` / `0.74x` | **`15.5%`** (vs. `14.6%` / `14.4%` / `15.1%`) |
+| VI-CFAR | `574.9x` / **`52.19x`** / `28.59x` / `30.95x` | `21.3x` / **`1.91x [1.5, 2.4]`** / `0.93x` / `1.17x` | **`9.7%`** (vs. `2.7%` / `9.2%` / `9.5%`) |
 
-### 2. Non-Stationary Cross-Radar Calibration ($P_{\mathrm{fa}} = 10^{-3}$, Single-Source OOD Checkpoints)
+*($^\dagger\mathrm{RM}^\dagger / \mathrm{PID}^\dagger$ are windowless controllers ignoring $W$ and augmented with our proxies and $\psi_{\log}$. Under the true `W=200` budget [`first_200`, 10k CPIs], **Ours** leads `RM+log` / `PID+log` 6/6 at `10^-5` [`50-70x` vs. `100-410x`] and `10^-4` [`7-10x` vs. `11-42x`]; removing $\psi_{\log}$ inflates raw AMF drift to `151.9x` on P1 `10^-5` and `75.7-85.4x` on Stream B `10^-4`, and removing proxies collapses both to `0.0-5.7%` $P_d$ on IPIX `#311`.)*
 
-| Detector | Stream B Static | Stream B RM | Stream B ConfPID | Stream B **Ours (Recovery)** | Stream C / C_OOD\* **Ours ($\Delta P_d$)** |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| AMF | `571.13x` | `1.08x (128c)` | `0.99x (301c)` | **`1.14x (35c)`** | **`1.02x (+5.2pp)`** |
-| VI-CFAR | `30.62x` | `0.95x (120c)` | `0.90x (137c)` | **`0.75x (57c)`** | **`0.70x (+3.5pp)`** |
-| `StaticIQCNN*` (OOD) | `0.04x` | `0.54x (2090c)` | `1.03x (2090c)` | **`0.97x (463c)`** | **`1.55x (+6.7pp)`** |
-| `ConcatCNN*` (OOD) | `1.98x` | `0.80x (237c)` | `0.97x (204c)` | **`1.27x (186c)`** | **`1.34x (+13.8pp)`** |
-| `NormConcatCNN*` (OOD) | `2.97x` | `0.95x (1400c)` | `0.93x (1400c)` | **`1.89x (333c)`** | **`1.39x (+12.2pp)`** |
-| `WVD-ADN*` (Qu *et al.*, 2023) | `0.88x` | `1.16x (846c)` | `1.27x (552c)` | **`1.74x (302c)`** | **`1.23x (+7.6pp)`** |
+### 2. Non-Stationary Cross-Radar Calibration ($P_{\mathrm{fa}} = 10^{-3}$ & `10^-4`, Single-Source OOD Checkpoints)
 
-*(Note: **Bold** marks the proposed method rather than claiming row-minimum on every metric; full 17-table breakdowns including `CA-CFAR`, `OS-CFAR`, `ANMF`, `Tyler-ANMF`, synchronized `Stream A/B/C_OOD` results, 9 persistent IPIX targets, intermittent occupancy $\pi_1\in[0.05,1]$, multi-interferer & disentangled second-target stress tests, gain sweeps, and spatial clutter-edge boundary tests appear in Supplementary Material Tables S-I to S-XVII.)*
+| Detector | Stream B Static | Stream B RM$^\dagger$ | Stream B PID$^\dagger$ | Stream B **Ours** | Stream C / C_OOD\* $10^{-3}$ **Ours ($\Delta P_d$)** | Stream C / C_OOD\* $10^{-4}$ RM$^\dagger$ / PID$^\dagger$ / **Ours** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| AMF | `571.13x` | `1.08x (128c)` | `0.99x (301c)` | **`1.14x (35c)`** | **`1.02x (+5.2pp)`** | `1.07x` / `1.07x` / **`1.61x`** |
+| VI-CFAR | `30.62x` | `0.95x (120c)` | `0.90x (137c)` | **`0.75x (57c)`** | **`0.70x (+3.5pp)`** | `0.00x` / `0.00x` / **`0.54x`** |
+| `StaticIQCNN*` (OOD) | `0.04x` | `0.54x (2090c)` | `1.03x (2090c)` | **`0.97x (463c)`** | **`1.55x (+6.7pp)`** | `269.69x` / `233.23x` / **`3.75x`** |
+| `ConcatCNN*` (OOD) | `1.98x` | `0.80x (237c)` | `0.97x (204c)` | **`1.27x (186c)`** | **`1.34x (+13.8pp)`** | `33.78x` / `30.03x` / **`4.83x`** |
+| `NormConcatCNN*` (OOD) | `2.97x` | `0.95x (1400c)` | `0.93x (1400c)` | **`1.89x (333c)`** | **`1.39x (+12.2pp)`** | `5.36x` / `5.90x` / **`1.61x`** |
+| `WVD-ADN*` (Qu *et al.*, 2023) | `0.88x` | `1.16x (846c)` | `1.27x (552c)` | **`1.74x (302c)`** | **`1.23x (+7.6pp)`** | `0.54x` / `0.00x` / **`1.61x`** |
+
+*(Note: **Bold** marks the proposed method rather than claiming row-minimum on every metric; full 18-table breakdowns including `CA-CFAR`, `OS-CFAR`, `ANMF`, `Tyler-ANMF`, synchronized `Stream A/B/C_OOD` results, 9 persistent IPIX targets, intermittent occupancy $\pi_1\in[0.05,1]$, multi-interferer & disentangled second-target stress tests, gain sweeps, spatial clutter-edge boundaries, and windowless `RM`/`Conformal PID` ablations [`raw` vs. `+log`, CUT feedback, `W=200` fair-horizon audit, and E1/OOD `10^-4` ratchet] appear in Supplementary Material Tables S-I to S-XVIII.)*
 
 ---
 
